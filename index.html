@@ -1,0 +1,584 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<title>LinoData - Estoque Inteligente</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+<style>
+body {
+    margin: 0;
+    font-family: Arial;
+    display: flex;
+}
+
+/* SIDEBAR */
+.sidebar {
+    width: 260px;
+    background: #0d1b2a;
+    padding: 20px;
+}
+
+/* MENU */
+.menu button {
+    width: 100%;
+    padding: 20px;
+    margin: 10px 0;
+    border: none;
+    background: #1b263b;
+    color: white;
+    font-size: 20px;
+    border-radius: 12px;
+    cursor: pointer;
+}
+
+/* MAIN */
+.main {
+    flex: 1;
+    padding: 20px;
+    background: #f4f6f8;
+}
+
+/* LOGO */
+.logo-area {
+    text-align: center;
+}
+.logo-icon { font-size: 90px; }
+.logo-title { font-size: 32px; font-weight: bold; }
+
+/* CARDS */
+.cards {
+    display: grid;
+    grid-template-columns: repeat(2,1fr);
+    gap: 15px;
+    margin-top: 30px;
+}
+.card {
+    background: linear-gradient(135deg,#4CAF50,#2e7d32);
+    color: white;
+    padding: 25px;
+    border-radius: 15px;
+    text-align: center;
+}
+
+/* PASTAS */
+#meses {
+    display: grid;
+    grid-template-columns: repeat(3,1fr);
+    gap: 15px;
+    margin-top: 20px;
+}
+
+.mes {
+    background: white;
+    padding: 20px;
+    border-radius: 15px;
+    text-align: center;
+    cursor: pointer;
+    box-shadow: 2px 2px 10px #ccc;
+    transition: all 0.3s;
+}
+
+.mes:hover {
+    transform: translateY(-3px);
+    box-shadow: 2px 4px 15px #bbb;
+}
+
+.icone { font-size: 40px; }
+
+/* BOTÕES PDF E WHATSAPP NA PASTA */
+.botoes-pasta {
+    display: flex;
+    gap: 8px;
+    justify-content: center;
+    margin-top: 12px;
+}
+
+.btn-pasta-pdf, .btn-pasta-whats {
+    padding: 6px 12px;
+    border: none;
+    border-radius: 8px;
+    cursor: pointer;
+    font-size: 12px;
+    font-weight: bold;
+    transition: all 0.2s;
+}
+
+.btn-pasta-pdf {
+    background: #e74c3c;
+    color: white;
+}
+
+.btn-pasta-whats {
+    background: #25D366;
+    color: white;
+}
+
+.btn-pasta-pdf:hover, .btn-pasta-whats:hover {
+    opacity: 0.8;
+    transform: scale(1.02);
+}
+
+/* PRODUTOS */
+.produto {
+    background: white;
+    padding: 12px;
+    margin: 6px 0;
+    border-radius: 10px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+/* INPUT */
+input {
+    width: 100%;
+    padding: 12px;
+    margin: 5px 0;
+}
+
+button {
+    cursor: pointer;
+}
+
+/* BOTÕES NA LISTA DO MÊS */
+.botoes-lista {
+    display: flex;
+    gap: 10px;
+    margin-bottom: 20px;
+    justify-content: flex-end;
+}
+
+.btn-pdf-lista, .btn-whats-lista {
+    padding: 10px 20px;
+    border: none;
+    border-radius: 8px;
+    cursor: pointer;
+    font-size: 14px;
+    font-weight: bold;
+    transition: all 0.2s;
+}
+
+.btn-pdf-lista {
+    background: #e74c3c;
+    color: white;
+}
+
+.btn-whats-lista {
+    background: #25D366;
+    color: white;
+}
+
+.btn-pdf-lista:hover, .btn-whats-lista:hover {
+    opacity: 0.8;
+    transform: scale(1.02);
+}
+
+/* 🔔 ALERTA BONITO */
+#alertaBox {
+    position:fixed;
+    top:50%;
+    left:50%;
+    transform:translate(-50%,-50%);
+    background:white;
+    padding:30px;
+    border-radius:20px;
+    box-shadow:0 0 20px rgba(0,0,0,0.3);
+    width:80%;
+    max-width:400px;
+    display:none;
+    z-index:999;
+    text-align:center;
+}
+</style>
+</head>
+<body>
+
+<div class="sidebar">
+    <div class="menu">
+        <button onclick="mostrar('home')">🏠 Início</button>
+        <button onclick="mostrar('cadastro')">➕ Cadastro</button>
+        <button onclick="mostrar('validade')">⚠️ Próximos ao Vencimento</button>
+        <button onclick="mostrar('falta')">📦 Produtos em Falta</button>
+    </div>
+</div>
+
+<div class="main">
+
+<!-- HOME -->
+<div id="home">
+    <div class="logo-area">
+        <div class="logo-icon">📦</div>
+        <div class="logo-title">LINODATA</div>
+    </div>
+
+    <div class="cards">
+        <div class="card">📦 Produtos</div>
+        <div class="card">⚠️ Validade</div>
+        <div class="card">📉 Falta</div>
+        <div class="card">📊 Relatórios</div>
+    </div>
+</div>
+
+<!-- CADASTRO -->
+<div id="cadastro" style="display:none;">
+<h2>Cadastrar Produto</h2>
+<input id="nome" placeholder="Nome">
+<input id="codigo" placeholder="Código">
+<input id="quantidade" type="number" placeholder="Quantidade">
+<input id="validadeInput" type="date">
+<button onclick="adicionar()">Salvar</button>
+</div>
+
+<!-- VALIDADE -->
+<div id="validade" style="display:none;">
+<h2>📂 Pastas por mês</h2>
+<div id="meses"></div>
+</div>
+
+<!-- LISTA DO MÊS -->
+<div id="listaMes" style="display:none;">
+<div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
+    <h2 id="tituloMes" style="margin:0;"></h2>
+    <div class="botoes-lista">
+        <button class="btn-pdf-lista" onclick="gerarPDFMesAtual()">📄 Baixar PDF</button>
+        <button class="btn-whats-lista" onclick="compartilharWhatsAppMes()">📱 Compartilhar PDF</button>
+    </div>
+</div>
+<div id="prodMes"></div>
+</div>
+
+<!-- FALTA -->
+<div id="falta" style="display:none;">
+<h2>Produtos em Falta</h2>
+<input id="nomeFalta" placeholder="Produto faltante">
+<button onclick="addFalta()">Adicionar</button>
+<div id="listaFalta"></div>
+</div>
+
+</div>
+
+<!-- 🔔 ALERTA -->
+<div id="alertaBox">
+    <h2 style="color:red;">⚠️ PRODUTOS VENCENDO</h2>
+    <div id="alertaLista"></div>
+    <button onclick="fecharAlerta()" style="
+        margin-top:20px;
+        padding:10px 20px;
+        border:none;
+        background:#0d1b2a;
+        color:white;
+        border-radius:10px;
+    ">OK</button>
+</div>
+
+<script>
+let produtos = JSON.parse(localStorage.getItem("produtos")) || [];
+let faltas = JSON.parse(localStorage.getItem("faltas")) || [];
+let mesSelecionadoAtual = null;
+
+const mesesNome = ["Janeiro","Fevereiro","Março","Abril","Maio","Junho",
+"Julho","Agosto","Setembro","Outubro","Novembro","Dezembro"];
+
+/* 🔔 ALERTA BONITO */
+function verificarVencimentos(){
+    let lista = "";
+    let agora = new Date().getTime();
+
+    produtos.forEach(p=>{
+        let data = new Date(p.validade);
+        let dias = Math.ceil((data - new Date())/(1000*60*60*24));
+
+        if(dias <= 7 && dias >= 0){
+            let dataFormatada = data.toLocaleDateString('pt-BR');
+
+            lista += `
+            <div style="margin:8px 0; padding:10px; background:#ffe5e5; border-radius:8px;">
+                <strong>${p.nome}</strong><br>
+                📅 ${dataFormatada}<br>
+                ⏳ ${dias} dias
+            </div>`;
+        }
+    });
+
+    let ultimo = localStorage.getItem("ultimoAlerta") || 0;
+
+    if(lista && (agora - ultimo > 5000)){
+        document.getElementById("alertaLista").innerHTML = lista;
+        document.getElementById("alertaBox").style.display = "block";
+        localStorage.setItem("ultimoAlerta", agora);
+    }
+}
+
+function fecharAlerta(){
+    document.getElementById("alertaBox").style.display = "none";
+}
+
+/* SALVAR */
+function salvar(){
+    localStorage.setItem("produtos",JSON.stringify(produtos));
+    localStorage.setItem("faltas",JSON.stringify(faltas));
+}
+
+/* TROCAR TELA */
+function mostrar(tela){
+    document.querySelectorAll(".main > div").forEach(d=>d.style.display="none");
+    document.getElementById(tela).style.display="block";
+
+    if(tela=="validade") mostrarMeses();
+    if(tela=="falta") mostrarFalta();
+
+    verificarVencimentos();
+}
+
+/* CADASTRAR */
+function adicionar(){
+    let nome = document.getElementById("nome").value;
+    let codigo = document.getElementById("codigo").value;
+    let quantidade = document.getElementById("quantidade").value;
+    let validade = document.getElementById("validadeInput").value;
+
+    if(!nome || !codigo || !quantidade || !validade){
+        alert("Preencha tudo!");
+        return;
+    }
+
+    produtos.push({nome,codigo,quantidade,validade});
+    salvar();
+
+    alert("Produto salvo!");
+
+    document.getElementById("nome").value="";
+    document.getElementById("codigo").value="";
+    document.getElementById("quantidade").value="";
+    document.getElementById("validadeInput").value="";
+}
+
+/* PASTAS COM BOTÕES PDF E WHATSAPP */
+function mostrarMeses(){
+    const mesesDiv = document.getElementById("meses");
+    mesesDiv.innerHTML = "";
+    mesesNome.forEach((m,i)=>{
+        const count = produtos.filter(p => {
+            if(!p.validade) return false;
+            return new Date(p.validade).getMonth() === i;
+        }).length;
+        
+        mesesDiv.innerHTML += `
+        <div class="mes">
+            <div class="icone">📂</div>
+            <div style="font-weight: bold; margin-bottom: 5px;">${m}</div>
+            <div style="font-size: 12px; color: #666; margin-bottom: 10px;">${count} produto(s)</div>
+            <div class="botoes-pasta">
+                <button class="btn-pasta-pdf" onclick="gerarPDFMes(${i})">📄 PDF</button>
+                <button class="btn-pasta-whats" onclick="compartilharWhatsApp(${i})">📱 Zap</button>
+            </div>
+            <div style="margin-top: 8px;">
+                <button onclick="abrirMes(${i})" style="padding: 5px 15px; background: #1b263b; color: white; border: none; border-radius: 8px; cursor: pointer;">Ver Lista</button>
+            </div>
+        </div>`;
+    });
+}
+
+/* ABRIR MÊS */
+function abrirMes(i){
+    mesSelecionadoAtual = i;
+    mostrar('listaMes');
+    document.getElementById("tituloMes").innerHTML = mesesNome[i];
+    const prodMesDiv = document.getElementById("prodMes");
+    prodMesDiv.innerHTML = "";
+
+    produtos.forEach((p,index)=>{
+        if(!p.validade) return;
+        let mes = new Date(p.validade).getMonth();
+        let dataFormatada = new Date(p.validade).toLocaleDateString('pt-BR');
+
+        if(mes===i){
+            prodMesDiv.innerHTML += `
+            <div class="produto">
+                ${p.nome} - 📅 ${dataFormatada} | Qtd: ${p.quantidade} | Cód: ${p.codigo}
+                <button onclick="remover(${index})">❌</button>
+            </div>`;
+        }
+    });
+    
+    if(prodMesDiv.innerHTML === ""){
+        prodMesDiv.innerHTML = "<div style='text-align:center; padding:20px;'>Nenhum produto vence neste mês</div>";
+    }
+}
+
+function remover(i){
+    produtos.splice(i,1);
+    salvar();
+    if(mesSelecionadoAtual !== null){
+        abrirMes(mesSelecionadoAtual);
+    }
+    mostrarMeses();
+    mostrar('validade');
+}
+
+/* GERAR PDF DO MÊS */
+function gerarPDFMes(mesIndex){
+    const produtosMes = produtos.filter(p => {
+        if(!p.validade) return false;
+        return new Date(p.validade).getMonth() === mesIndex;
+    });
+    
+    if(produtosMes.length === 0){
+        alert("Nenhum produto neste mês para gerar PDF.");
+        return;
+    }
+    
+    const nomeMes = mesesNome[mesIndex];
+    const hoje = new Date();
+    
+    let htmlContent = `
+    <!DOCTYPE html>
+    <html>
+    <head>
+        <meta charset="UTF-8">
+        <title>LinoData - ${nomeMes}</title>
+        <style>
+            body { font-family: Arial, sans-serif; margin: 30px; }
+            h1 { color: #0d1b2a; border-bottom: 3px solid #4CAF50; padding-bottom: 10px; }
+            table { width: 100%; border-collapse: collapse; margin-top: 20px; }
+            th, td { border: 1px solid #ddd; padding: 10px; text-align: left; }
+            th { background: #0d1b2a; color: white; }
+            .footer { margin-top: 30px; text-align: center; font-size: 12px; color: #666; }
+            .data-emissao { color: #666; margin-top: 5px; }
+        </style>
+    </head>
+    <body>
+        <h1>📊 LINODATA - Relatório de Vencimentos</h1>
+        <h2>${nomeMes}</h2>
+        <div class="data-emissao">Data de emissão: ${hoje.toLocaleDateString('pt-BR')} ${hoje.toLocaleTimeString('pt-BR')}</div>
+        
+        <table>
+            <thead>
+                <tr><th>Produto</th><th>Código</th><th>Quantidade</th><th>Data de Vencimento</th><th>Status</th></tr>
+            </thead>
+            <tbody>
+    `;
+    
+    produtosMes.sort((a,b) => new Date(a.validade) - new Date(b.validade));
+    
+    produtosMes.forEach(p => {
+        const dataVenc = new Date(p.validade);
+        const diasRest = Math.ceil((dataVenc - new Date()) / (1000*60*60*24));
+        let status = diasRest <= 7 ? "⚠️ VENCE EM BREVE" : "Dentro do prazo";
+        if(diasRest <= 7 && diasRest >= 0){
+            status = `⚠️ Vence em ${diasRest} dias`;
+        }
+        
+        htmlContent += `
+            <tr>
+                <td>${p.nome}</td>
+                <td>${p.codigo}</td>
+                <td>${p.quantidade}</td>
+                <td>${dataVenc.toLocaleDateString('pt-BR')}</td>
+                <td>${status}</td>
+            </tr>
+        `;
+    });
+    
+    htmlContent += `
+            </tbody>
+        </table>
+        <div class="footer">
+            <p>LinoData - Sistema de Gestão de Estoque</p>
+            <p>Total de produtos listados: ${produtosMes.length}</p>
+        </div>
+    </body>
+    </html>
+    `;
+    
+    const element = document.createElement('div');
+    element.innerHTML = htmlContent;
+    document.body.appendChild(element);
+    
+    html2pdf().from(element).set({
+        margin: [0.5, 0.5, 0.5, 0.5],
+        filename: `LinoData_${nomeMes}.pdf`,
+        html2canvas: { scale: 2 },
+        jsPDF: { unit: 'in', format: 'a4', orientation: 'portrait' }
+    }).save().then(() => {
+        document.body.removeChild(element);
+    });
+}
+
+/* GERAR PDF DO MÊS ATUAL (quando está na lista) */
+function gerarPDFMesAtual(){
+    if(mesSelecionadoAtual !== null){
+        gerarPDFMes(mesSelecionadoAtual);
+    }
+}
+
+/* COMPARTILHAR WHATSAPP (mensagem com resumo) */
+function compartilharWhatsApp(mesIndex){
+    const produtosMes = produtos.filter(p => {
+        if(!p.validade) return false;
+        return new Date(p.validade).getMonth() === mesIndex;
+    });
+    
+    if(produtosMes.length === 0){
+        alert("Nenhum produto neste mês para compartilhar.");
+        return;
+    }
+    
+    const nomeMes = mesesNome[mesIndex];
+    let mensagem = `📊 *LINODATA - Lista de Produtos*\n📅 *${nomeMes.toUpperCase()}*\n\n`;
+    
+    produtosMes.sort((a,b) => new Date(a.validade) - new Date(b.validade));
+    
+    produtosMes.forEach(p => {
+        const dataVenc = new Date(p.validade).toLocaleDateString('pt-BR');
+        mensagem += `📦 ${p.nome} | ${p.codigo} | Qtd: ${p.quantidade} | Vence: ${dataVenc}\n`;
+    });
+    
+    mensagem += `\n📅 Gerado em: ${new Date().toLocaleString('pt-BR')}\n🏢 LinoData - Estoque Inteligente`;
+    
+    const url = `https://wa.me/?text=${encodeURIComponent(mensagem)}`;
+    window.open(url, '_blank');
+}
+
+/* COMPARTILHAR WHATSAPP DO MÊS ATUAL */
+function compartilharWhatsAppMes(){
+    if(mesSelecionadoAtual !== null){
+        compartilharWhatsApp(mesSelecionadoAtual);
+    }
+}
+
+/* FALTA */
+function addFalta(){
+    let nome = document.getElementById("nomeFalta").value;
+    if(!nome) return;
+
+    faltas.push(nome);
+    salvar();
+    document.getElementById("nomeFalta").value="";
+    mostrarFalta();
+}
+
+function mostrarFalta(){
+    const listaFaltaDiv = document.getElementById("listaFalta");
+    listaFaltaDiv.innerHTML="";
+    faltas.forEach((f,i)=>{
+        listaFaltaDiv.innerHTML += `
+        <div class="produto">
+            ${f}
+            <button onclick="removerFalta(${i})">❌</button>
+        </div>`;
+    });
+}
+
+function removerFalta(i){
+    faltas.splice(i,1);
+    salvar();
+    mostrarFalta();
+}
+
+/* 🚀 AO ABRIR */
+verificarVencimentos();
+</script>
+
+</body>
+</html>
